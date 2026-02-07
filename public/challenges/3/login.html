@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Validating...</title>
+  <script src="secure.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <div id="result">
+      <h2>Validating credentials...</h2>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const user = urlParams.get('username');
+    const pass = urlParams.get('password');
+
+    if (user === ADMIN_USERNAME && pass === ADMIN_PASSWORD) {
+      window.location.href = "admin.html";
+    } else {
+      document.getElementById('result').innerHTML = `
+        <h2 style="color: #ef4444;">Invalid credentials</h2>
+        <br>
+        <a href="index.html" style="color: #2563eb; text-decoration: none;">Try Again</a>
+      `;
+    }
+  </script>
+</body>
+</html>

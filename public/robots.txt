@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin
+Disallow: /api/secret
+Disallow: /flag.txt
+
+# FLAG: gdgctf{r0b0ts_txt}

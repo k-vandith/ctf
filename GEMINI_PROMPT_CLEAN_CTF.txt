@@ -1,0 +1,386 @@
+═══════════════════════════════════════════════════════════════════════════════
+GEMINI CLI PROMPT - GDG CTF Platform (Clean Version with Auth)
+═══════════════════════════════════════════════════════════════════════════════
+
+Build a clean, simple CTF platform with authentication and live scoreboard.
+
+KEY REQUIREMENTS:
+✅ Next.js 14 App Router + TypeScript + Tailwind CSS
+✅ Firebase Realtime Database for auth & leaderboard
+✅ Clean challenge pages (NOT server-rendered React mess)
+✅ Easy-to-find flags for beginners
+✅ Live scoreboard with real-time updates
+
+═══════════════════════════════════════════════════════════════════════════════
+AUTHENTICATION SYSTEM
+═══════════════════════════════════════════════════════════════════════════════
+
+Firebase Auth Setup:
+- Email/Password authentication
+- User profile: { uid, email, username, score: 0, solved: [] }
+- Login page: /auth/login
+- Register page: /auth/register
+- Protected routes: All /ctf/* pages require login
+- Logout button in navbar
+
+Database Structure:
+```
+users/
+  {uid}/
+    email: "user@example.com"
+    username: "hacker123"
+    score: 0
+    solved: []
+    createdAt: timestamp
+
+leaderboard/
+  {uid}/
+    username: "hacker123"
+    score: 0
+    solved: []
+    lastUpdate: timestamp
+```
+
+═══════════════════════════════════════════════════════════════════════════════
+CHALLENGE IMPLEMENTATION - USE STATIC HTML APPROACH
+═══════════════════════════════════════════════════════════════════════════════
+
+PROBLEM: Current challenges show messy React SSR HTML in "View Source"
+SOLUTION: Serve challenges as CLEAN static HTML with embedded flags
+
+Implementation Strategy:
+1. Create /public/challenges/1.html, 2.html, etc.
+2. Each HTML file has clean, readable source code
+3. Flags clearly visible in comments/hidden elements
+4. Use iframe or redirect to display challenges
+5. Submit button sends to /api/submit-flag API
+
+Example Challenge 1 (/public/challenges/1.html):
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>GDG CTF - Challenge 1</title>
+    <style>
+        body { font-family: Arial; padding: 40px; }
+        .container { max-width: 800px; margin: 0 auto; }
+    </style>
+</head>
+<body>
+    <!-- 
+        ========================================
+        GDG Developer Notes
+        ========================================
+        TODO: Remove before deployment!
+        
+        FLAG: gdgctf{view_s0urce_c0de}
+        
+        - Dev Team
+        ======================================== 
+    -->
+    
+    <div class="container">
+        <h1>Welcome to GDG</h1>
+        <p>We're building amazing things with code!</p>
+        <p>Developers often leave notes in the source code...</p>
+    </div>
+</body>
+</html>
+```
+
+Challenge Page Component (/app/ctf/challenges/[id]/page.tsx):
+```tsx
+export default function ChallengePage({ params }: { params: { id: string } }) {
+  return (
+    <div>
+      <h1>Challenge {params.id}</h1>
+      <iframe 
+        src={`/challenges/${params.id}.html`}
+        style={{ width: '100%', height: '600px', border: '2px solid #ccc' }}
+      />
+      <FlagSubmissionForm challengeId={Number(params.id)} />
+    </div>
+  );
+}
+```
+
+═══════════════════════════════════════════════════════════════════════════════
+8 CHALLENGES (CLEAN HTML FILES)
+═══════════════════════════════════════════════════════════════════════════════
+
+Challenge 1: View Source (100 pts)
+File: /public/challenges/1.html
+Flag in: HTML comment
+Flag: gdgctf{view_s0urce_c0de}
+
+Challenge 2: Console Log (100 pts)
+File: /public/challenges/2.html
+Flag in: console.log() on page load
+Flag: gdgctf{c0ns0le_l0g}
+
+Challenge 3: Hidden Element (100 pts)
+File: /public/challenges/3.html
+Flag in: <div style="display:none">
+Flag: gdgctf{h1dd3n_elem3nt}
+
+Challenge 4: JavaScript Variable (150 pts)
+File: /public/challenges/4.html
+Flag in: const secretFlag = "gdgctf{js_v4r1able}"
+Flag: gdgctf{js_v4r1able}
+
+Challenge 5: Robots.txt (150 pts)
+File: /robots.txt → points to /secret-flag.txt
+Flag: gdgctf{r0b0ts_txt}
+
+Challenge 6: Cookies (200 pts)
+File: /public/challenges/6.html
+Set cookie: isAdmin=false, change to true reveals flag
+Flag: gdgctf{c00k1e_h4ck}
+
+Challenge 7: Base64 (200 pts)
+File: /public/challenges/7.html
+Flag encoded: Z2RnY3Rme2Jhc2U2NF9kZWMwZGV9
+Flag: gdgctf{base64_dec0de}
+
+Challenge 8: Network Headers (250 pts)
+File: /app/ctf/challenges/8/page.tsx
+Custom header: X-Secret-Flag: gdgctf{http_h3ad3rs}
+Flag: gdgctf{http_h3ad3rs}
+
+═══════════════════════════════════════════════════════════════════════════════
+LIVE SCOREBOARD
+═══════════════════════════════════════════════════════════════════════════════
+
+Component: /components/LiveLeaderboard.tsx
+
+Features:
+- Real-time Firebase listener on leaderboard/
+- Auto-updates when anyone submits a flag
+- Shows: Rank, Username, Score, Challenges Solved
+- Top 3 get medals 🥇🥈🥉
+- Current user highlighted in green
+- New users appear with 0 score immediately after registration
+
+Implementation:
+```tsx
+'use client';
+import { useEffect, useState } from 'react';
+import { ref, onValue } from 'firebase/database';
+import { database } from '@/lib/firebase';
+
+export default function LiveLeaderboard() {
+  const [players, setPlayers] = useState([]);
+
+  useEffect(() => {
+    const leaderboardRef = ref(database, 'leaderboard');
+    
+    const unsubscribe = onValue(leaderboardRef, (snapshot) => {
+      const data = snapshot.val() || {};
+      const playersArray = Object.entries(data).map(([uid, p]) => ({
+        uid,
+        ...p
+      }));
+      
+      playersArray.sort((a, b) => b.score - a.score);
+      setPlayers(playersArray);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  return (
+    <div className="bg-white rounded-lg shadow p-6">
+      <h2 className="text-2xl font-bold mb-4">🏆 Live Leaderboard</h2>
+      {players.map((player, idx) => (
+        <div key={player.uid} className="flex justify-between p-3 border-b">
+          <div>
+            <span className="font-bold">#{idx + 1}</span>
+            {idx === 0 && ' 🥇'}
+            {idx === 1 && ' 🥈'}
+            {idx === 2 && ' 🥉'}
+            <span className="ml-3">{player.username}</span>
+          </div>
+          <div>
+            <span className="font-bold text-blue-600">{player.score} pts</span>
+            <span className="ml-3 text-gray-500">{player.solved.length}/8</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+```
+
+═══════════════════════════════════════════════════════════════════════════════
+FLAG SUBMISSION API
+═══════════════════════════════════════════════════════════════════════════════
+
+File: /app/api/submit-flag/route.ts
+
+```typescript
+import { NextResponse } from 'next/server';
+import { auth, database } from '@/lib/firebase';
+import { ref, get, update } from 'firebase/database';
+
+const FLAGS = {
+  1: "gdgctf{view_s0urce_c0de}",
+  2: "gdgctf{c0ns0le_l0g}",
+  3: "gdgctf{h1dd3n_elem3nt}",
+  4: "gdgctf{js_v4r1able}",
+  5: "gdgctf{r0b0ts_txt}",
+  6: "gdgctf{c00k1e_h4ck}",
+  7: "gdgctf{base64_dec0de}",
+  8: "gdgctf{http_h3ad3rs}"
+};
+
+const POINTS = {
+  1: 100, 2: 100, 3: 100, 4: 150, 5: 150, 6: 200, 7: 200, 8: 250
+};
+
+export async function POST(request: Request) {
+  const { challengeId, flag, uid } = await request.json();
+  
+  // Validate flag
+  if (flag.trim().toLowerCase() !== FLAGS[challengeId].toLowerCase()) {
+    return NextResponse.json({ error: 'Incorrect flag' }, { status: 400 });
+  }
+  
+  // Get user data
+  const userRef = ref(database, `users/${uid}`);
+  const snapshot = await get(userRef);
+  const userData = snapshot.val();
+  
+  // Check if already solved
+  if (userData.solved.includes(challengeId)) {
+    return NextResponse.json({ error: 'Already solved' }, { status: 400 });
+  }
+  
+  // Update user
+  const newScore = userData.score + POINTS[challengeId];
+  const newSolved = [...userData.solved, challengeId];
+  
+  await update(userRef, {
+    score: newScore,
+    solved: newSolved
+  });
+  
+  // Update leaderboard
+  await update(ref(database, `leaderboard/${uid}`), {
+    username: userData.username,
+    score: newScore,
+    solved: newSolved,
+    lastUpdate: Date.now()
+  });
+  
+  return NextResponse.json({ success: true, points: POINTS[challengeId] });
+}
+```
+
+═══════════════════════════════════════════════════════════════════════════════
+USER REGISTRATION FLOW
+═══════════════════════════════════════════════════════════════════════════════
+
+When user registers:
+1. Firebase Auth creates account
+2. Create user in users/{uid} with score: 0, solved: []
+3. Create entry in leaderboard/{uid} with score: 0
+4. User appears on live leaderboard immediately
+5. Redirect to /ctf
+
+Firebase Auth Setup:
+```typescript
+import { initializeApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
+import { getDatabase } from 'firebase/database';
+
+const firebaseConfig = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+};
+
+const app = initializeApp(firebaseConfig);
+export const auth = getAuth(app);
+export const database = getDatabase(app);
+```
+
+Registration Function:
+```typescript
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { ref, set } from 'firebase/database';
+import { auth, database } from '@/lib/firebase';
+
+async function registerUser(email, password, username) {
+  const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+  const uid = userCredential.user.uid;
+  
+  // Create user profile
+  await set(ref(database, `users/${uid}`), {
+    email,
+    username,
+    score: 0,
+    solved: [],
+    createdAt: Date.now()
+  });
+  
+  // Add to leaderboard with 0 score
+  await set(ref(database, `leaderboard/${uid}`), {
+    username,
+    score: 0,
+    solved: [],
+    lastUpdate: Date.now()
+  });
+}
+```
+
+═══════════════════════════════════════════════════════════════════════════════
+FILE STRUCTURE
+═══════════════════════════════════════════════════════════════════════════════
+
+gdg-ctf-platform/
+├── app/
+│   ├── layout.tsx
+│   ├── page.tsx (landing)
+│   ├── auth/
+│   │   ├── login/page.tsx
+│   │   └── register/page.tsx
+│   ├── ctf/
+│   │   ├── page.tsx (challenges list + live leaderboard)
+│   │   └── challenges/
+│   │       └── [id]/page.tsx (iframe to /challenges/X.html)
+│   └── api/
+│       └── submit-flag/route.ts
+├── components/
+│   ├── LiveLeaderboard.tsx
+│   ├── FlagSubmissionForm.tsx
+│   └── Navbar.tsx
+├── lib/
+│   └── firebase.ts
+├── public/
+│   ├── challenges/
+│   │   ├── 1.html (clean HTML)
+│   │   ├── 2.html
+│   │   ├── 3.html
+│   │   ├── 4.html
+│   │   ├── 6.html
+│   │   └── 7.html
+│   ├── robots.txt
+│   └── secret-flag.txt
+├── .env.local
+└── package.json
+
+═══════════════════════════════════════════════════════════════════════════════
+IMPORTANT NOTES
+═══════════════════════════════════════════════════════════════════════════════
+
+✅ Use CLEAN HTML files for challenges (not React components)
+✅ Flags should be EASY to find for beginners
+✅ Live leaderboard updates automatically when anyone submits
+✅ New users appear with 0 score immediately
+✅ Firebase Auth handles login/register
+✅ Simple, clean UI with Tailwind CSS
+✅ No complex JWT - use Firebase Auth
+✅ All challenges in /public/challenges/ as .html files
+
+Generate complete, working code for all files.
+Focus on SIMPLICITY and CLEAN SOURCE CODE for challenges.

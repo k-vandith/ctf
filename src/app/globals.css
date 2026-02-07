@@ -3,6 +3,31 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+
+  /* Google-inspired Colors for GDG Theme */
+  --google-blue: #4285F4;
+  --google-green: #34A853;
+  --google-yellow: #FBBC05;
+  --google-red: #EA4335;
+  --google-gray: #DADCE0;
+
+  --primary: var(--google-blue);
+  --primary-foreground: #FFFFFF;
+
+  --secondary: #6c757d;
+  --secondary-foreground: #FFFFFF;
+
+  --success: var(--google-green);
+  --success-foreground: #FFFFFF;
+
+  --warning: var(--google-yellow);
+  --warning-foreground: #212529; /* Dark text for yellow background */
+
+  --danger: var(--google-red);
+  --danger-foreground: #FFFFFF;
+
+  --info: #17a2b8;
+  --info-foreground: #FFFFFF;
 }
 
 @theme inline {
@@ -23,4 +48,15 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Tailwind CSS modifications for GDG theme */
+.btn-primary {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  @apply hover:bg-blue-700; /* Example hover, adjust as needed */
+}
+
+.text-primary {
+  color: var(--primary);
 }

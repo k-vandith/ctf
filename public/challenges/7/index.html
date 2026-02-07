@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Scrambled Message</title>
+    <style>
+        body { font-family: 'Courier New', Courier, monospace; padding: 40px; background-color: #111827; color: #10b981; }
+        .container { max-width: 800px; margin: 0 auto; background: #1f2937; padding: 30px; border-radius: 12px; border: 1px solid #059669; }
+        h1 { border-bottom: 2px solid #059669; padding-bottom: 10px; }
+        .code-box { background: #000; padding: 20px; border-radius: 6px; font-size: 1.2rem; word-break: break-all; margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Decryption Challenge</h1>
+        <p>We intercepted this encoded message from a suspicious server. Can you decode it?</p>
+        
+        <div class="code-box">
+            Z2RnY3Rme2Jhc2U2NF9kZWMwZGV9
+        </div>
+        
+        <p>Hint: The message doesn’t look random. This is encoding, not encryption -- Think about how data is safely transferred over the web. Try using <code>atob()</code> in your browser console!</p>
+    </div>
+</body>
+</html>
